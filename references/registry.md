@@ -8,8 +8,8 @@ your user-data area, so the plugin carries no personal details.
 First that exists wins:
 
 1. `$MARKETPLACE_MANAGER_REGISTRY` (a file path)
-2. `$CLAUDE_USER_DATA/claude-marketplace-manager/marketplaces.json`
-3. `~/.claude-user-data/claude-marketplace-manager/marketplaces.json`
+2. `$CLAUDE_USER_DATA/marketplace-estate/marketplaces.json`
+3. `~/.claude-user-data/marketplace-estate/marketplaces.json`
 
 `python3 scripts/marketplaces.py registry` prints which file is in use.
 

@@ -4,8 +4,8 @@
 The registry is a JSON file in your user-data area, not in this plugin (format:
 references/registry.md). Lookup order:
   1. $MARKETPLACE_MANAGER_REGISTRY (a file path)
-  2. $CLAUDE_USER_DATA/claude-marketplace-manager/marketplaces.json
-  3. ~/.claude-user-data/claude-marketplace-manager/marketplaces.json
+  2. $CLAUDE_USER_DATA/marketplace-estate/marketplaces.json
+  3. ~/.claude-user-data/marketplace-estate/marketplaces.json
 
 Mostly local: reads the marketplace clones, local plugin clones and any files that
 mirror the marketplace list. `sync` runs git pull / gh repo clone. `versions` is the
@@ -36,7 +36,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-PLUGIN = "claude-marketplace-manager"
+PLUGIN = "marketplace-estate"
+LEGACY_PLUGIN = "claude-marketplace-manager"
 
 
 def expand(p):
@@ -49,6 +50,8 @@ def registry_path():
     if os.environ.get("CLAUDE_USER_DATA"):
         candidates.append(Path(os.environ["CLAUDE_USER_DATA"]) / PLUGIN / "marketplaces.json")
     candidates.append(Path.home() / ".claude-user-data" / PLUGIN / "marketplaces.json")
+    # Legacy location from v1.0, when the plugin was named claude-marketplace-manager.
+    candidates.append(Path.home() / ".claude-user-data" / LEGACY_PLUGIN / "marketplaces.json")
     for c in candidates:
         if c.exists():
             return c, candidates

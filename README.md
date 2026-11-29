@@ -34,7 +34,7 @@ handful of GraphQL points and none of the REST quota other tools share.
 ## Setup
 
 1. Install the plugin from its marketplace.
-2. Write your registry at `~/.claude-user-data/claude-marketplace-manager/marketplaces.json`
+2. Write your registry at `~/.claude-user-data/marketplace-estate/marketplaces.json`
    (or under `$CLAUDE_USER_DATA`, or anywhere via `$MARKETPLACE_MANAGER_REGISTRY`).
    Format and a full example: [`references/registry.md`](references/registry.md).
 3. Optional: a `profile.md` next to it with your routes (how to reindex your
@@ -79,3 +79,10 @@ repo starts with a fresh history.
 ## License
 
 MIT
+
+## Rename
+
+v1.1 (2026-11-29) renamed the plugin from `claude-marketplace-manager` to `marketplace-estate` and the repo from
+`Claude-Marketplace-Manager-Plugin` to `Marketplace-Estate`: plugin names starting with `claude-` are reserved and fail
+`claude plugin validate`. The registry is still read from the old `~/.claude-user-data/claude-marketplace-manager/`
+folder if the new one is absent; move it across when convenient.

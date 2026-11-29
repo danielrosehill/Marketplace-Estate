@@ -1,4 +1,4 @@
-# Claude-Marketplace-Manager-Plugin
+# Marketplace-Estate
 
 Public, generic plugin. Release tier: **small** (`v1.0`, `v1.1`, ...).
 

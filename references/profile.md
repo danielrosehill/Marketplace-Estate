@@ -1,7 +1,7 @@
 # Profile (optional)
 
 `profile.md` sits next to the registry
-(`<user-data>/claude-marketplace-manager/profile.md`). It holds what is not data:
+(`<user-data>/marketplace-estate/profile.md`). It holds what is not data:
 the routes to your other tools and the house rules the skills should follow. Every
 skill reads it, if present, before acting, and its instructions win over the
 skill's defaults.
@@ -9,11 +9,11 @@ skill's defaults.
 Plain Markdown. Suggested sections, all optional:
 
 ```markdown
-# claude-marketplace-manager profile
+# marketplace-estate profile
 
 ## Script
 Plugin clone (when skills arrive without ${CLAUDE_PLUGIN_ROOT}):
-~/code/plugins/Claude-Marketplace-Manager-Plugin
+~/code/plugins/Marketplace-Estate
 
 ## Reindex the catalogue
 After a manifest change: `<command or skill>`. A newly added marketplace needs: `<full sync>`.
