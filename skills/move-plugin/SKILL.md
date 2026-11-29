@@ -5,6 +5,8 @@ description: Move a plugin's listing from one marketplace in your registry to an
 
 # Move a plugin between marketplaces
 
+> **Naming:** when a move publishes a plugin or renames it, the manifest name must not start with `claude` (`claude plugin validate` rejects `claude-*` as reserved) and the repo name should carry no `Claude` branding; drop an old prefix as part of the move (`gh repo rename`, then fix the remote and the listing's `source`). Run `claude plugin validate <marketplace clone>` before pushing.
+
 The instruction approves the manifest move. **Changing a repo's visibility is
 separate**: private to public publishes it, so confirm that explicitly unless the
 user said it in the same request.

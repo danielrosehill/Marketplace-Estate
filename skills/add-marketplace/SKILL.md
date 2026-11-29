@@ -5,6 +5,8 @@ description: Register a new plugin marketplace (or retire one) everywhere the ma
 
 # Add (or retire) a marketplace
 
+> **Naming:** when a move publishes a plugin or renames it, the manifest name must not start with `claude` (`claude plugin validate` rejects `claude-*` as reserved) and the repo name should carry no `Claude` branding; drop an old prefix as part of the move (`gh repo rename`, then fix the remote and the listing's `source`). Run `claude plugin validate <marketplace clone>` before pushing.
+
 Creating the marketplace repo itself is out of scope (the profile may name a skill
 for it). This is everything after. A marketplace missing from any one of these
 places fails quietly: unindexed plugins look like plugins that don't exist.
