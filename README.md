@@ -1,4 +1,4 @@
-# Claude Marketplace Manager
+# Marketplace Estate
 
 A Claude Code plugin for people who run **several plugin marketplaces** (public,
 private, business, third-party pointers, a project's own) and need them to stay
