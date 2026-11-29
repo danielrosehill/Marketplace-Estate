@@ -17,7 +17,8 @@ It manages marketplaces you own. It doesn't install plugins or author them.
 | `align-marketplaces` | Audit everything and fix the safe drift: stale clones, version drift, mirrors of the list, README counts. Reports the rest. |
 | `move-plugin` | Move a listing between marketplaces: both manifests, READMEs, install lines, visibility, reindex. |
 | `add-marketplace` | Register (or retire) a marketplace everywhere the list is kept. |
-| `snapshot-estate` | Write `marketplaces.json` + `plugins.json` for the whole estate to a dated folder. |
+| `snapshot-estate` | Write `marketplaces.json` + `plugins.json` (+ `signals.json`, `estate.xlsx`, optional Google Sheet) for the whole estate to a dated folder. |
+| `propose-merges` | Find stubs and merge candidates, review them in an Approve / Revise / Reject form, fold the approved ones and retire the rest in bulk. |
 
 ## Script
 

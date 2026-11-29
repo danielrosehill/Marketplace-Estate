@@ -35,3 +35,10 @@ New marketplace repo: skill `<name>`. New plugin: skill `<name>`.
 
 No profile: the skills use the defaults written in them and ask only when a step
 needs a route they don't have (for example, how to reindex a catalogue).
+
+Keys the snapshot and merge skills read, all optional:
+
+- `sheet_remote`, `sheet_folder_id`: rclone remote and Drive folder for the estate Sheet.
+- `fold_protocol`: path to your own fold/retire procedure, if you keep one.
+- `decisions_dir`: where merge candidates and the decisions log are written.
+- `review_form`: the form tool and template to use for merge proposals.

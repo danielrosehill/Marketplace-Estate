@@ -1,12 +1,17 @@
 {
   "name": "marketplace-estate",
-  "version": "1.1.0",
-  "description": "Run several Claude Code plugin marketplaces as one estate: registry, status, alignment audit, version drift, moves and snapshots.",
+  "version": "1.2.0",
+  "description": "Run several Claude Code plugin marketplaces as one estate: registry, status, alignment audit, version drift, moves, snapshots with activity signals and a Sheet export, and merge proposals reviewed in a form.",
   "author": {
     "name": "Daniel Rosehill",
     "url": "https://danielrosehill.com"
   },
   "repository": "https://github.com/danielrosehill/Marketplace-Estate",
   "license": "MIT",
-  "keywords": ["marketplace", "plugin-management", "audit", "claude-code"]
+  "keywords": [
+    "marketplace",
+    "plugin-management",
+    "audit",
+    "claude-code"
+  ]
 }

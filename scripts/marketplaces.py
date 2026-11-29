@@ -25,6 +25,10 @@ Usage:
     marketplaces.py snapshot [--out DIR]
                                     # write marketplaces.json + plugins.json to
                                     # <DIR>/<DD-MM>/ (default: registry snapshot_dir)
+    marketplaces.py signals <snapshot-dir>
+                                    # activity signals per plugin (created, pushed,
+                                    # commits, skill/command/agent counts, mcp) via
+                                    # batched GraphQL -> <snapshot-dir>/signals.json
 
 Stdlib only; needs git, and gh (authenticated) for `sync` clones and `versions`.
 """
@@ -457,6 +461,65 @@ def cmd_snapshot(out_root):
     return 1 if errors else 0
 
 
+def cmd_signals(snap):
+    snap = Path(snap)
+    plugins = json.loads((snap / "plugins.json").read_text())["plugins"]
+    mks = {m["name"]: m for m in registry()["marketplaces"]}
+    targets, idx = [], []
+    for i, pl in enumerate(plugins):
+        t = remote_target(mks[pl["marketplace"]], {"source": pl["source_raw"]})
+        if not t:
+            continue
+        owner, repo, expr = t
+        ref, path = expr.split(":", 1)
+        base = path.rsplit(".claude-plugin/plugin.json", 1)[0]
+        targets.append((owner, repo, ref, base))
+        idx.append(i)
+    rows = {}
+    for start in range(0, len(targets), 10):
+        parts = []
+        for j, (owner, repo, ref, base) in enumerate(targets[start:start + 10], start):
+            dirs = " ".join(
+                f'{k}: object(expression: {json.dumps(f"{ref}:{base}{k}")}) {{ ... on Tree {{ entries {{ name }} }} }}'
+                for k in ("skills", "commands", "agents"))
+            mcp = f'mcp: object(expression: {json.dumps(f"{ref}:{base}.mcp.json")}) {{ id }}'
+            readme = f'readme: object(expression: {json.dumps(f"{ref}:{base}README.md")}) {{ ... on Blob {{ byteSize }} }}'
+            parts.append(
+                f'r{j}: repository(owner: {json.dumps(owner)}, name: {json.dumps(repo)}) {{ '
+                f'createdAt pushedAt isArchived defaultBranchRef {{ target {{ ... on Commit {{ history {{ totalCount }} }} }} }} '
+                f'{dirs} {mcp} {readme} }}')
+        p = subprocess.run(["gh", "api", "graphql", "-f", "query=query {" + "\n".join(parts) + "}"],
+                           capture_output=True, text=True)
+        try:
+            data = json.loads(p.stdout).get("data") or {}
+        except json.JSONDecodeError:
+            sys.exit(f"graphql failed: {p.stderr.strip() or p.stdout[:300]}")
+        for j in range(start, start + len(targets[start:start + 10])):
+            n = data.get(f"r{j}")
+            pl = plugins[idx[j]]
+            key = f'{pl["marketplace"]}/{pl["name"]}'
+            if n is None:
+                rows[key] = {"status": "repo_not_found"}
+                continue
+            cnt = lambda k: len((n.get(k) or {}).get("entries") or [])
+            rows[key] = {
+                "status": "ok", "monorepo": bool(targets[j][3]),
+                "created": n["createdAt"][:10], "pushed": n["pushedAt"][:10],
+                "archived": n["isArchived"],
+                "commits": ((n.get("defaultBranchRef") or {}).get("target") or {}).get("history", {}).get("totalCount"),
+                "skills": cnt("skills"), "commands": cnt("commands"), "agents": cnt("agents"),
+                "mcp": bool(n.get("mcp")), "readme_bytes": (n.get("readme") or {}).get("byteSize"),
+            }
+    for pl in plugins:
+        rows.setdefault(f'{pl["marketplace"]}/{pl["name"]}', {"status": "unsupported_source"})
+    (snap / "signals.json").write_text(json.dumps(rows, indent=2) + "\n")
+    st = {}
+    for r in rows.values():
+        st[r["status"]] = st.get(r["status"], 0) + 1
+    print(json.dumps({"file": str(snap / "signals.json"), "status": st}, indent=2))
+    return 0
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -475,6 +538,8 @@ def main():
         return cmd_versions(apply="--apply" in a)
     if cmd == "snapshot":
         return cmd_snapshot(a[a.index("--out") + 1] if "--out" in a else registry().get("snapshot_dir"))
+    if cmd == "signals" and len(a) == 2:
+        return cmd_signals(a[1])
     if cmd == "where" and len(a) == 2:
         return cmd_where(a[1])
     print(__doc__, file=sys.stderr)
