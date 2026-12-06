@@ -12,7 +12,7 @@ MM="${CLAUDE_PLUGIN_ROOT:-<plugin clone from the profile>}"
 python3 "$MM/scripts/marketplaces.py" sync
 python3 "$MM/scripts/marketplaces.py" snapshot                 # prints the snapshot dir
 python3 "$MM/scripts/marketplaces.py" contents <snapshot-dir>  # -> contents.json
-python3 "$MM/scripts/estate_pdf.py" <snapshot-dir> [--extra-mcp FILE] [--title TEXT]
+python3 "$MM/scripts/estate_pdf.py" <snapshot-dir> [--access FILE] [--extra-mcp FILE] [--title TEXT]
 ```
 
 - `contents` resolves each plugin's source: a path inside the marketplace clone, a local clone
@@ -21,9 +21,16 @@ python3 "$MM/scripts/estate_pdf.py" <snapshot-dir> [--extra-mcp FILE] [--title T
   `skills/*/SKILL.md`, `commands/*.md`, `agents/*.md` frontmatter and `.mcp.json` /
   `plugin.json` `mcpServers`. Fetching ~50 repos took ~100 s in testing.
 - `estate_pdf.py` writes `estate.html` and `estate.pdf` (headless Chrome/Chromium, else
-  WeasyPrint): summary per marketplace, an index of all plugins, MCP servers (bundled in
-  plugins; in `~/.claude.json` / `~/.claude/settings.json`, host only; and `--extra-mcp`),
-  then one section per marketplace with each plugin's skills, commands, agents and MCP.
+  WeasyPrint), as cards, alphabetical within each section:
+  1. Marketplaces: the top-level construct and the privacy boundary, so visibility is stated
+     there once and never per plugin; spaces, who reaches it, its plugins.
+  2. MCP servers: description, tool count, spaces, namespaces (tool groups, "partial" when
+     only some tools), which agents reach it and with how many tools, bundling plugins.
+  3. Plugins per marketplace: description, skills with one-line uses, commands, agents, MCP.
+  4. Appendix: every plugin A-Z.
+- `--access FILE` (format in the script docstring) supplies reach: badges for agents or people
+  (e.g. a voice assistant), spaces, per-marketplace and per-server access. The profile says
+  how to build it.
 - `--extra-mcp FILE`: JSON list of `{name, group?, description}` for MCP servers reached
   another way (an MCP gateway's upstreams). Where that list comes from is in the profile.
 
