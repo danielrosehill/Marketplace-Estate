@@ -151,7 +151,7 @@ def cmd_list():
         data, err = manifest(m)
         out.append({
             "name": m["name"], "repo": m["repo"], "url": f"https://github.com/{m['repo']}",
-            "visibility": m.get("visibility"), "role": m.get("role"),
+            "visibility": m.get("visibility"), "role": m.get("role"), "purpose": m.get("purpose"),
             "clone": str(expand(m["clone"])),
             "entries": len(data["plugins"]) if data else None,
             "error": err, "belongs_here": m.get("belongs_here"),
@@ -442,7 +442,7 @@ def cmd_snapshot(out_root):
         entries = (data or {}).get("plugins", [])
         mks.append({
             "name": m["name"], "repo": m["repo"], "url": f"https://github.com/{m['repo']}",
-            "visibility": m.get("visibility"), "role": m.get("role"),
+            "visibility": m.get("visibility"), "role": m.get("role"), "purpose": m.get("purpose"),
             "plugin_count": len(entries) if data else None,
             "commit": head or None, "dirty": bool(dirty), "error": err,
         })

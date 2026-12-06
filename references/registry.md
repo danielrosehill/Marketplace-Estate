@@ -32,6 +32,7 @@ routes and rules that are not data.
       "clone": "~/code/marketplaces/claude-plugins",
       "visibility": "public",
       "role": "public",
+      "purpose": "Alex's public plugins: generic tools anyone can install.",
       "belongs_here": "Anything that can be open-sourced: generic, no personal infrastructure.",
       "readme_index": "generated: python3 scripts/generate-catalogue.py",
       "indexed_since": null
@@ -91,7 +92,9 @@ Top level:
 Per marketplace: `name` (the `name` in its `.claude-plugin/marketplace.json`, used in
 `<plugin>@<name>`), `repo` (`owner/name` on GitHub), `clone` (local path, `~` and
 `$VARS` expanded), `visibility` (`public` | `private`), `role` (free text;
-`third-party` has meaning to `check`), `belongs_here` (one-sentence placement rule),
+`third-party` has meaning to `check`), `purpose` (one sentence for a human reader on what
+the marketplace is for, e.g. "my business", "household"; shown by `list`, copied into
+snapshots and printed by `estate-pdf`), `belongs_here` (one-sentence placement rule),
 `name_prefixes` (plugin-name prefixes that belong only here), `readme_index` (how
 that marketplace's README lists plugins: `generated: <command>` or `hand-kept: <style>`),
 `indexed_since` (date your catalogue started indexing it).

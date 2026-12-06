@@ -23,11 +23,18 @@ python3 "$MM/scripts/estate_pdf.py" <snapshot-dir> [--access FILE] [--extra-mcp 
 - `estate_pdf.py` writes `estate.html` and `estate.pdf` (headless Chrome/Chromium, else
   WeasyPrint), as cards, alphabetical within each section:
   1. Marketplaces: the top-level construct and the privacy boundary, so visibility is stated
-     there once and never per plugin; spaces, who reaches it, its plugins.
+     there once and never per plugin; purpose, spaces, who reaches it, and its plugins
+     alphabetically, each with its one-line description (from the marketplace manifest).
   2. MCP servers: description, tool count, spaces, namespaces (tool groups, "partial" when
      only some tools), which agents reach it and with how many tools, bundling plugins.
-  3. Plugins per marketplace: description, skills with one-line uses, commands, agents, MCP.
+  3. Plugins per marketplace, headed by the marketplace's purpose: description, skills with
+     one-line uses, commands, agents, MCP.
   4. Appendix: every plugin A-Z.
+- Purpose: the registry's per-marketplace `purpose` field (see `references/registry.md`),
+  copied into the snapshot's `marketplaces.json`; a snapshot taken before the field existed
+  falls back to the live registry by name, then to the `--access` marketplace `note`. Never
+  hard-code purposes in the script: they are the user's data. A marketplace with no purpose
+  shows none; if any are missing, say so and offer to add them to the registry.
 - `--access FILE` (format in the script docstring) supplies reach: badges for agents or people
   (e.g. a voice assistant), spaces, per-marketplace and per-server access. The profile says
   how to build it.

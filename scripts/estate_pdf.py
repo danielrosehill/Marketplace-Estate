@@ -2,17 +2,20 @@
 """Render a snapshot folder as a readable catalogue of the whole setup, as cards:
 
 1. Marketplaces (the top-level construct and the privacy boundary: visibility is stated
-   here once, not per plugin), with their spaces, who can reach them and their plugins.
+   here once, not per plugin), with their purpose, spaces, who can reach them and their
+   plugins (alphabetical, each with its one-line description).
 2. MCP servers, alphabetical: what each does, tool count, namespaces (groups) and spaces
    it belongs to, which agents can reach it, which plugins bundle it.
-3. Plugins, per marketplace, alphabetical: description, then skills (alphabetical, with
-   their one-line use), commands, agents and bundled MCP servers.
+3. Plugins, per marketplace (headed by its purpose), alphabetical: description, then skills
+   (alphabetical, with their one-line use), commands, agents and bundled MCP servers.
 4. Appendix: A-Z index of every plugin.
 
 Writes <snapshot-dir>/estate.html and estate.pdf.
 
 Needs marketplaces.json + plugins.json (marketplaces.py snapshot) and contents.json
-(marketplaces.py contents). Stdlib only; the PDF is printed by headless Chrome/Chromium
+(marketplaces.py contents). A marketplace's purpose is the registry's `purpose` field
+(copied into the snapshot; for snapshots taken before that, read from the live registry by
+name), else the --access `note`. Stdlib only; the PDF is printed by headless Chrome/Chromium
 or, failing that, WeasyPrint. With neither, only the HTML is written.
 
 Usage:
@@ -69,6 +72,10 @@ ul.skills li { margin: 0 0 0.5mm; }
 .sub { font-weight: 600; font-size: 8pt; margin-top: 1.2mm; color: #444; }
 .cols { columns: 3; column-gap: 6mm; font-size: 8pt; }
 .cols div { break-inside: avoid; }
+.plist { columns: 2; column-gap: 6mm; font-size: 7.8pt; }
+.plist div { break-inside: avoid; margin: 0 0 0.7mm; }
+.plist b { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; }
+.purpose { margin: 0.8mm 0 1.2mm; font-size: 9.2pt; }
 .legend td { border: none; padding: 0.5mm 1.5mm; }
 """
 
@@ -103,6 +110,17 @@ def config_mcp(paths):
     return sorted(found.values(), key=lambda x: x["name"].lower())
 
 
+def registry_purposes():
+    """Purpose per marketplace name from the live registry (fallback for older snapshots)."""
+    try:
+        from marketplaces import registry_path
+        path, _ = registry_path()
+        reg = json.loads(path.read_text()) if path else {}
+    except Exception:
+        return {}
+    return {m["name"]: m["purpose"] for m in reg.get("marketplaces", []) if m.get("purpose")}
+
+
 def table(rows, head):
     if not rows:
         return ""
@@ -132,6 +150,9 @@ def render(snap, mcp_configs, extra_mcp, access, title):
     for p in pls["plugins"]:
         by_mk.setdefault(p["marketplace"], []).append(p)
     t = contents["totals"]
+    live = registry_purposes() if any(not m.get("purpose") for m in mks["marketplaces"]) else {}
+    purpose = {m["name"]: m.get("purpose") or live.get(m["name"]) or acc_mk.get(m["name"], {}).get("note") or ""
+               for m in mks["marketplaces"]}
 
     # Server cards: gateway/profile servers, plus plugin-bundled and Claude-config ones
     servers = {}
@@ -156,10 +177,10 @@ def render(snap, mcp_configs, extra_mcp, access, title):
     for m in mks["marketplaces"]:
         ps = by_mk.get(m["name"], [])
         cnt = lambda k: sum(len(pc.get(f"{m['name']}/{p['name']}", {}).get(k, [])) for p in ps)
-        rows.append((m["name"], m.get("visibility") or "", len(ps), cnt("skills"), cnt("commands"), cnt("agents"),
+        rows.append((m["name"], purpose[m["name"]], m.get("visibility") or "", len(ps), cnt("skills"), cnt("commands"), cnt("agents"),
                      ", ".join(acc_mk.get(m["name"], {}).get("spaces", [])),
                      ", ".join(blabel.get(b, b) for b in acc_mk.get(m["name"], {}).get("access", []))))
-    body.append("<h3>At a glance</h3>" + table(rows, ["Marketplace", "Visibility", "Plugins", "Skills", "Commands",
+    body.append("<h3>At a glance</h3>" + table(rows, ["Marketplace", "Purpose", "Visibility", "Plugins", "Skills", "Commands",
                                                       "Agents", "Spaces", "Reached by"]))
     legend = []
     for k, v in blabel.items():
@@ -180,16 +201,19 @@ def render(snap, mcp_configs, extra_mcp, access, title):
         a = acc_mk.get(m["name"], {})
         vis = (m.get("visibility") or "").lower()
         nsk = sum(len(pc.get(f"{m['name']}/{p['name']}", {}).get("skills", [])) for p in ps)
-        names = "".join(f"<div>{e(p['name'])}</div>" for p in ps)
+        names = "".join(f"<div><b>{e(p['name'])}</b>"
+                        + (f" — {e(short(p.get('description'), 140))}" if p.get("description") else "") + "</div>"
+                        for p in ps)
         body.append(
             f"<div class='card mk'><div class='head'><span class='title'>{e(m['name'])}</span>"
             f"<span>{badges([vis], 'b-pub' if vis == 'public' else 'b-priv') if vis else ''}"
             f"{badges([blabel.get(b, b) for b in a.get('access', [])], 'b-acc')}</span></div>"
             f"<div class='row meta'>{e(m['url'])} · {len(ps)} plugins · {nsk} skills"
             f"{' · ' + e(m.get('role')) if m.get('role') else ''}</div>"
+            + (f"<div class='purpose'>{e(purpose[m['name']])}</div>" if purpose[m["name"]] else "")
             + (f"<div class='row'><span class='label'>Spaces</span>{badges(a.get('spaces', []), 'b-space')}</div>" if a.get("spaces") else "")
-            + (f"<div class='row'>{e(a['note'])}</div>" if a.get("note") else "")
-            + f"<div class='sub'>Plugins</div><div class='cols'>{names}</div></div>")
+            + (f"<div class='row'>{e(a['note'])}</div>" if a.get("note") and a["note"] != purpose[m["name"]] else "")
+            + f"<div class='sub'>Plugins</div><div class='plist'>{names}</div></div>")
 
     # 2. MCP servers
     body.append(f"<h2>MCP servers ({len(servers)})</h2>")
@@ -220,6 +244,8 @@ def render(snap, mcp_configs, extra_mcp, access, title):
         a = acc_mk.get(m["name"], {})
         body.append(f"<h2>{e(m['name'])} <span class='meta'>· {len(ps)} plugins</span> "
                     f"{badges([blabel.get(b, b) for b in a.get('access', [])], 'b-acc')}</h2>")
+        if purpose[m["name"]]:
+            body.append(f"<p class='purpose'>{e(purpose[m['name']])}</p>")
         for p in ps:
             c = pc.get(f"{m['name']}/{p['name']}", {})
             n_items = sum(len(c.get(k, [])) for k in ("skills", "commands", "agents"))
