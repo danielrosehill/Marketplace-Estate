@@ -1,6 +1,6 @@
 {
   "name": "marketplace-estate",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Run several Claude Code plugin marketplaces as one estate: registry, status, alignment audit, version drift, moves, snapshots with activity signals and a Sheet export, and merge proposals reviewed in a form, and a PDF catalogue of everything the estate bundles, and a PDF of the tools an agent reaches through MCP.",
   "author": {
     "name": "Daniel Rosehill",
