@@ -25,6 +25,12 @@ Usage:
     marketplaces.py snapshot [--out DIR]
                                     # write marketplaces.json + plugins.json to
                                     # <DIR>/<DD-MM>/ (default: registry snapshot_dir)
+    marketplaces.py contents <snapshot-dir> [--no-fetch]
+                                    # what each plugin bundles (skills, commands, agents,
+                                    # MCP servers, with descriptions) from local clones;
+                                    # plugins with no clone are shallow-cloned into
+                                    # <snapshot-dir>/_src (skip: --no-fetch)
+                                    # -> <snapshot-dir>/contents.json
     marketplaces.py signals <snapshot-dir>
                                     # activity signals per plugin (created, pushed,
                                     # commits, skill/command/agent counts, mcp) via
@@ -520,6 +526,108 @@ def cmd_signals(snap):
     return 0
 
 
+def frontmatter(path):
+    """name/description from a markdown file's YAML frontmatter (simple key: value lines,
+    folded `>`/`|` blocks joined). Stdlib only, so not a full YAML parser."""
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return {}
+    if not text.startswith("---"):
+        return {}
+    end = text.find("\n---", 3)
+    if end < 0:
+        return {}
+    out, key = {}, None
+    for line in text[3:end].splitlines():
+        mt = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if mt:
+            key, val = mt.group(1), mt.group(2).strip()
+            out[key] = "" if val in (">", "|", ">-", "|-") else val.strip("'\"")
+        elif key and line.startswith((" ", "\t")):
+            out[key] = (out[key] + " " + line.strip()).strip()
+    return out
+
+
+def plugin_contents(root):
+    """Skills, commands, agents and MCP servers bundled in one plugin directory."""
+    def items(sub, pattern):
+        d = root / sub
+        if not d.is_dir():
+            return []
+        res = []
+        for f in sorted(d.glob(pattern)):
+            fm = frontmatter(f)
+            name = fm.get("name") or (f.parent.name if f.name == "SKILL.md" else f.stem)
+            res.append({"name": name, "description": fm.get("description", "")})
+        return res
+    mcp = {}
+    for f in (root / ".mcp.json", root / ".claude-plugin" / "plugin.json"):
+        try:
+            data = json.loads(f.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        servers = data.get("mcpServers", data if f.name == ".mcp.json" else {})
+        if isinstance(servers, dict):
+            for name, cfg in servers.items():
+                if isinstance(cfg, dict):
+                    kind = cfg.get("type") or ("stdio" if "command" in cfg else "http" if "url" in cfg else "")
+                    target = cfg.get("url") or cfg.get("command") or ""
+                    mcp[name] = {"name": name, "type": kind, "target": target}
+    return {"skills": items("skills", "*/SKILL.md"), "commands": items("commands", "*.md"),
+            "agents": items("agents", "*.md"), "mcp": sorted(mcp.values(), key=lambda x: x["name"])}
+
+
+def cmd_contents(snap, fetch=True):
+    snap = Path(snap)
+    plugins = json.loads((snap / "plugins.json").read_text())["plugins"]
+    mks = {m["name"]: m for m in registry()["marketplaces"]}
+    local = local_plugin_dirs()
+    cache = snap / "_src"
+    out, missing = {}, []
+    for pl in plugins:
+        m, src = mks[pl["marketplace"]], pl["source_raw"]
+        root, repo, sub = None, None, ""
+        if isinstance(src, str):
+            root = expand(m["clone"]) / src.lstrip("./")
+        else:
+            src = src or {}
+            if src.get("source") == "github":
+                repo = src.get("repo", "")
+            else:
+                mt = re.match(r"https://github.com/([^/]+/[^/.]+)", src.get("url", ""))
+                repo, sub = (mt.group(1) if mt else None), src.get("path", "").strip("/")
+            if repo:
+                hit = local.get(repo.split("/")[-1].lower())
+                if hit is None and sub:
+                    base = next((p for n, p in local.items() if n == repo.split("/")[-1].lower()), None)
+                    hit = base
+                if hit is None and fetch:
+                    dest = cache / repo.replace("/", "__")
+                    if not dest.exists():
+                        r = subprocess.run(["gh", "repo", "clone", repo, str(dest), "--", "--depth", "1", "-q"],
+                                           capture_output=True, text=True)
+                        if r.returncode != 0:
+                            dest = None
+                    hit = dest
+                if hit is not None:
+                    root = Path(hit) / sub if sub else Path(hit)
+        key = f"{pl['marketplace']}/{pl['name']}"
+        if root is None or not root.exists():
+            missing.append(key)
+            out[key] = {"resolved": None}
+            continue
+        out[key] = {"resolved": str(root), **plugin_contents(root)}
+    totals = {k: sum(len(v.get(k, [])) for v in out.values()) for k in ("skills", "commands", "agents", "mcp")}
+    from datetime import datetime, timezone
+    (snap / "contents.json").write_text(json.dumps(
+        {"taken": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+         "totals": totals, "missing": missing, "plugins": out}, indent=2) + "\n")
+    print(json.dumps({"file": str(snap / "contents.json"), "plugins": len(out), "totals": totals,
+                      "missing": missing}, indent=2))
+    return 0
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -538,6 +646,8 @@ def main():
         return cmd_versions(apply="--apply" in a)
     if cmd == "snapshot":
         return cmd_snapshot(a[a.index("--out") + 1] if "--out" in a else registry().get("snapshot_dir"))
+    if cmd == "contents" and len(a) >= 2:
+        return cmd_contents(a[1], fetch="--no-fetch" not in a)
     if cmd == "signals" and len(a) == 2:
         return cmd_signals(a[1])
     if cmd == "where" and len(a) == 2:
