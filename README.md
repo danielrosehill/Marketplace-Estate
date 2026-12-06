@@ -18,6 +18,7 @@ It manages marketplaces you own. It doesn't install plugins or author them.
 | `move-plugin` | Move a listing between marketplaces: both manifests, READMEs, install lines, visibility, reindex. |
 | `add-marketplace` | Register (or retire) a marketplace everywhere the list is kept. |
 | `snapshot-estate` | Write `marketplaces.json` + `plugins.json` (+ `signals.json`, `estate.xlsx`, optional Google Sheet) for the whole estate to a dated folder. |
+| `mcp-tools-pdf` | PDF of every tool an agent reaches through MCP, by server, with loaded/writes/usage marks and tips for splitting into specialists |
 | `estate-pdf` | PDF catalogue of every marketplace, plugin, skill, command, agent and MCP server |
 | `propose-merges` | Find stubs and merge candidates, review them in an Approve / Revise / Reject form, fold the approved ones and retire the rest in bulk. |
 
